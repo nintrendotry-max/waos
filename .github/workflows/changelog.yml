@@ -1,0 +1,32 @@
+﻿name: Auto Changelog
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout default branch
+        run: git checkout "${{ github.event.repository.default_branch }}"
+
+      - name: Generate changelog
+        shell: pwsh
+        run: ./scripts/generate-changelog.ps1
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/shared/ChangelogData.luau
+          git commit -m "chore: update changelog for ${{ github.ref_name }}" || exit 0
+          git push origin "HEAD:${{ github.event.repository.default_branch }}"
